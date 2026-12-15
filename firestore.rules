@@ -1,0 +1,271 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'arwana109244@gmail.com' ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'selectedTrack', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'photoURL', 'selectedTrack', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && data.role in ['student', 'admin']
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.selectedTrack in ['none', 'backend', 'dba', 'data-engineer']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'addedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'addedBy', 'createdAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() <= 200
+        && data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 && data.addedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp;
+    }
+
+    function isValidChapter(data) {
+      return data.keys().hasAll([
+          'id', 'order', 'title', 'weekLabel', 'target', 'summary',
+          'visualizerType', 'isPublished', 'lessons', 'exerciseTitle',
+          'exerciseDescription', 'exerciseChecklist', 'quizQuestions',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'order', 'title', 'weekLabel', 'target', 'summary',
+          'visualizerType', 'isPublished', 'lessons', 'exerciseTitle',
+          'exerciseDescription', 'exerciseChecklist', 'quizQuestions',
+          'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.order is int && data.order >= 1 && data.order <= 100
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.weekLabel is string && data.weekLabel.size() <= 60
+        && data.target is string && data.target.size() <= 500
+        && data.summary is string && data.summary.size() <= 600
+        && data.visualizerType in ['none', 'binary-sql', 'erd-norm', 'setup-wizard', 'sql-sandbox', 'acid-btree', 'api-flow', 'career-tracks']
+        && data.isPublished is bool
+        && data.lessons is list && data.lessons.size() <= 15 && (data.lessons.size() == 0 || data.lessons[0] is map)
+        && data.exerciseTitle is string && data.exerciseTitle.size() <= 200
+        && data.exerciseDescription is string && data.exerciseDescription.size() <= 1500
+        && data.exerciseChecklist is list && data.exerciseChecklist.size() <= 10 && (data.exerciseChecklist.size() == 0 || data.exerciseChecklist[0] is string)
+        && data.quizQuestions is list && data.quizQuestions.size() <= 20 && (data.quizQuestions.size() == 0 || data.quizQuestions[0] is map)
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideoResource(data) {
+      return data.keys().hasAll([
+          'id', 'chapterId', 'youtubeId', 'title', 'channelName',
+          'durationLabel', 'description', 'timestamps', 'order',
+          'isPublished', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'chapterId', 'youtubeId', 'title', 'channelName',
+          'durationLabel', 'description', 'timestamps', 'order',
+          'isPublished', 'updatedBy', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64 && data.id.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.chapterId is string && data.chapterId.size() >= 1 && data.chapterId.size() <= 64 && data.chapterId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.youtubeId is string && data.youtubeId.size() <= 20 && data.youtubeId.matches('^[a-zA-Z0-9_\\-]{11}$')
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.channelName is string && data.channelName.size() <= 100
+        && data.durationLabel is string && data.durationLabel.size() <= 30
+        && data.description is string && data.description.size() <= 600
+        && data.timestamps is list && data.timestamps.size() <= 25 && (data.timestamps.size() == 0 || data.timestamps[0] is map)
+        && data.order is int && data.order >= 1 && data.order <= 100
+        && data.isPublished is bool
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 && data.updatedBy.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentProgress(data, userId, chapterId) {
+      return data.keys().hasAll([
+          'userId', 'chapterId', 'completedLessonIds', 'completedChecklistIndices',
+          'notes', 'savedSql', 'sqlChallengeSolved', 'quizBestScore',
+          'quizLastScore', 'quizAttempts', 'quizPassed', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'chapterId', 'completedLessonIds', 'completedChecklistIndices',
+          'notes', 'savedSql', 'sqlChallengeSolved', 'quizBestScore',
+          'quizLastScore', 'quizAttempts', 'quizPassed', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId.size() >= 1 && data.userId.size() <= 128 && data.userId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.chapterId is string && data.chapterId == chapterId && data.chapterId.size() >= 1 && data.chapterId.size() <= 64 && data.chapterId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.completedLessonIds is list && data.completedLessonIds.size() <= 30 && (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string)
+        && data.completedChecklistIndices is list && data.completedChecklistIndices.size() <= 20 && (data.completedChecklistIndices.size() == 0 || data.completedChecklistIndices[0] is int)
+        && data.notes is string && data.notes.size() <= 5000
+        && data.savedSql is string && data.savedSql.size() <= 8000
+        && data.sqlChallengeSolved is bool
+        && data.quizBestScore is int && data.quizBestScore >= 0 && data.quizBestScore <= 100
+        && data.quizLastScore is int && data.quizLastScore >= 0 && data.quizLastScore <= 100
+        && data.quizAttempts is int && data.quizAttempts >= 0 && data.quizAttempts <= 10000
+        && data.quizPassed is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Connection test helper (read-only ping)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // User Profiles (PII isolated: owner or admin only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && (incoming().role == 'student' || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'selectedTrack', 'updatedAt']))
+          || (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'selectedTrack', 'role', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+
+      // Per-chapter student progress (strictly isolated to owner)
+      match /progress/{chapterId} {
+        allow get: if isValidId(userId) && isValidId(chapterId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(chapterId)
+          && isOwner(userId)
+          && isValidStudentProgress(incoming(), userId, chapterId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(chapterId)
+          && isOwner(userId)
+          && isValidStudentProgress(incoming(), userId, chapterId)
+          && incoming().userId == existing().userId
+          && incoming().chapterId == existing().chapterId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'completedLessonIds', 'completedChecklistIndices', 'notes',
+            'savedSql', 'sqlChallengeSolved', 'quizBestScore',
+            'quizLastScore', 'quizAttempts', 'quizPassed', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(chapterId) && isOwner(userId);
+      }
+    }
+
+    // Admin Registry
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId)
+        && isAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().uid == userId
+        && incoming().addedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Curriculum Chapters (Admin CRUD; Students/Visitors can read published only)
+    match /chapters/{chapterId} {
+      allow get: if isValidId(chapterId) && (isAdmin() || existing().isPublished == true);
+      allow list: if isAdmin() || existing().isPublished == true;
+      allow create: if isValidId(chapterId)
+        && isAdmin()
+        && isValidChapter(incoming())
+        && incoming().id == chapterId
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(chapterId)
+        && isAdmin()
+        && isValidChapter(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'order', 'title', 'weekLabel', 'target', 'summary',
+          'visualizerType', 'isPublished', 'lessons', 'exerciseTitle',
+          'exerciseDescription', 'exerciseChecklist', 'quizQuestions',
+          'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(chapterId) && isAdmin();
+    }
+
+    // Video Resources (Admin CRUD; Students/Visitors can read published only)
+    match /videos/{videoId} {
+      allow get: if isValidId(videoId) && (isAdmin() || existing().isPublished == true);
+      allow list: if isAdmin() || existing().isPublished == true;
+      allow create: if isValidId(videoId)
+        && isAdmin()
+        && isValidVideoResource(incoming())
+        && incoming().id == videoId
+        && incoming().updatedBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(videoId)
+        && isAdmin()
+        && isValidVideoResource(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().updatedBy == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'chapterId', 'youtubeId', 'title', 'channelName',
+          'durationLabel', 'description', 'timestamps', 'order',
+          'isPublished', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isValidId(videoId) && isAdmin();
+    }
+  }
+}

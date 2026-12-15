@@ -1,0 +1,333 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and RBAC role profile for DataKita.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Authentication user ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name shown in the workspace.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified account email address.",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["student", "admin"],
+          "description": "User authorization role."
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Profile avatar URL.",
+          "maxLength": 500
+        },
+        "selectedTrack": {
+          "type": "string",
+          "enum": ["none", "backend", "dba", "data-engineer"],
+          "description": "Chosen career specialization track in Chapter 7."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "selectedTrack", "createdAt", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted registry of administrator UIDs allowed to manage curriculum and videos.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "addedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "addedBy", "createdAt"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "Curriculum chapter containing lessons, exercises, visualizer key, and quiz questions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "order": {
+          "type": "integer",
+          "description": "Display sequence number."
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "weekLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "target": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "visualizerType": {
+          "type": "string",
+          "enum": ["none", "binary-sql", "erd-norm", "setup-wizard", "sql-sandbox", "acid-btree", "api-flow", "career-tracks"]
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "lessons": {
+          "type": "array",
+          "description": "Bounded list of up to 15 sub-lessons within this chapter."
+        },
+        "exerciseTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "exerciseDescription": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "exerciseChecklist": {
+          "type": "array",
+          "description": "Bounded list of up to 10 mandatory exercise checklist items."
+        },
+        "quizQuestions": {
+          "type": "array",
+          "description": "Bounded list of up to 20 assessment questions."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "order",
+        "title",
+        "weekLabel",
+        "target",
+        "summary",
+        "visualizerType",
+        "isPublished",
+        "lessons",
+        "exerciseTitle",
+        "exerciseDescription",
+        "exerciseChecklist",
+        "quizQuestions",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoResource": {
+      "title": "VideoResource",
+      "description": "Curated YouTube video linked to a chapter with optional jump timestamps.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chapterId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "youtubeId": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[a-zA-Z0-9_\\-]{11}$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "channelName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "durationLabel": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "timestamps": {
+          "type": "array",
+          "description": "Bounded list of up to 25 chapter jump timestamps."
+        },
+        "order": {
+          "type": "integer"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "chapterId",
+        "youtubeId",
+        "title",
+        "channelName",
+        "durationLabel",
+        "description",
+        "timestamps",
+        "order",
+        "isPublished",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudentProgress": {
+      "title": "StudentProgress",
+      "description": "Per-chapter progress, personal study notes, SQL sandbox scripts, and quiz grades owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chapterId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "completedLessonIds": {
+          "type": "array"
+        },
+        "completedChecklistIndices": {
+          "type": "array"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "savedSql": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "sqlChallengeSolved": {
+          "type": "boolean"
+        },
+        "quizBestScore": {
+          "type": "integer"
+        },
+        "quizLastScore": {
+          "type": "integer"
+        },
+        "quizAttempts": {
+          "type": "integer"
+        },
+        "quizPassed": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "chapterId",
+        "completedLessonIds",
+        "completedChecklistIndices",
+        "notes",
+        "savedSql",
+        "sqlChallengeSolved",
+        "quizBestScore",
+        "quizLastScore",
+        "quizAttempts",
+        "quizPassed",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile containing role and track preference. Readable only by owner or admin."
+    },
+    "/users/{userId}/progress/{chapterId}": {
+      "schema": { "$ref": "#/entities/StudentProgress" },
+      "description": "Student progress, notes, saved SQL, and quiz scores per chapter."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin authorization registry."
+    },
+    "/chapters/{chapterId}": {
+      "schema": { "$ref": "#/entities/Chapter" },
+      "description": "Curriculum chapters managed by admins and read by students."
+    },
+    "/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoResource" },
+      "description": "Curated YouTube videos managed by admins and linked to chapters."
+    }
+  }
+}

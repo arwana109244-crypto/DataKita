@@ -1,0 +1,11 @@
+{
+  "name": "DataKita",
+  "description": "Platform belajar database interaktif dengan kurikulum 7 bab lengkap, visualisasi ERD & ACID, sandbox SQL langsung di browser, video YouTube, kuis penilaian, serta panel admin.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
+
+
+
+
